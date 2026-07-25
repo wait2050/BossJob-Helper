@@ -6,6 +6,21 @@ BOSS 直聘 AI 海投助手 — Chrome 浏览器扩展 (Manifest V3) + Cloudflar
 [![Version](https://img.shields.io/badge/Version-1.1.1-green)]()
 [![Platform](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-orange)]()
 
+> [!IMPORTANT]
+> **📌 稳定版本锚点（当前完美工作版）**
+> - **版本状态**：`v1.1.1 稳定版` (功能测试完全通过)
+> - **Git 分支**：`back-to-july6`
+> - **Commit Hash**：`b8625004eb10aaae6f511042bbf70fc0de395f1d`（短 Commit ID: `b862500`）
+>
+> **若后续改动导致异常，快速回退到当前完美版本的 Git 指南：**
+> ```bash
+> # 放弃当前本地未提交更改，并强制回退到该稳定版本
+> git reset --hard b862500
+>
+> # 或者拉出独立的稳定分支
+> git checkout -b v1.1.1-stable b862500
+> ```
+
 ---
 
 ## 💡 整体架构与项目组件
