@@ -2,35 +2,24 @@
 
 ## 项目概述
 
-BOSS 直聘自动化海投浏览器脚本（Tampermonkey/ScriptCat），v2.1.0。
-三个版本：
-- `Boss_helper.js` — 原始版本（保持不变）
-- `Boss_helper_pc.js` — 桌面端增强版（+pipeline/digest 看板）
-- `Boss_helper_Android.js` — 移动端精简版（FAB+底部弹窗，适配手机浏览器）
-匹配域名：`https://www.zhipin.com/web/*`
+BOSS 直聘自动化海投 Chrome 浏览器插件（Manifest V3），核心源码位于 `boss-helper1.1.1/boss-extension`。
 
-## JS 脚本 vs CLI 分工（方案 C）
+匹配域名：`*://*.zhipin.com/*`
 
-| 职责 | JS 脚本 | boss-agent-cli |
-|------|:--:|:--:|
-| 批量打招呼 / 页面操作 | ✅ 主 | 辅助 |
-| 实时聊天监听 + AI 回复 | ✅ 主 | ❌ |
-| 图片简历发送 | ✅ 独有 | ❌ |
-| Pipeline 看板 / 跟进 | ✅ 主 | 辅助 |
-| 福利筛选搜索 | ❌ | ✅ 主 |
-| JD 深度分析 / 模拟面试 | 待实现 | ✅ 主 |
-| 增量监控 (watch) | ❌ | ✅ 主 |
-| 多格式导出 (CSV/JSON) | 待实现 | ✅ 主 |
-| 数据持久化 | localStorage | SQLite |
+## 插件与后端架构
+
+| 模块/系统 | 说明 |
+|------|------|
+| **Chrome Extension (MV3)** | 核心插件，负责自动化沟通、聊天监听、AI 回复与 UI 交互 |
+| **boss-worker** | Cloudflare Worker 云端后端，提供遥测、卡密鉴权与 Remote Config 动态配置推送 |
+| **boss-website** | 产品官网与落地页 |
 
 ## 技术注意
 
-- 纯前端脚本，无后端依赖（AI API 除外）
-- 数据存储在 localStorage，注意容量限制和自动截断降级
-- 简历解析使用原生 FileReader + 正则匹配
-- 加密依赖 crypto-js（CDN 引入）
-- 图片简历发送功能需注意防引流检测
-- **JS 脚本和 CLI 不共享状态**，同时使用会导致数据分裂，按分工各司其职
+- 规范的 Chrome Extension (Manifest V3) 架构 (`background.js` Service Worker + `content_scripts` + `sidePanel`)
+- 插件配置支持存储在 `chrome.storage.local`
+- 云端选词器 (Selectors) / Prompt 模版可通过 `boss-worker` 进行免下载热更新 (Remote Config Push)
+- 支持应用内新版本检测与升级提示弹窗
 
 ## 项目记忆
 

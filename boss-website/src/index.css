@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  line-height: 1.6;
+  font-weight: 400;
+  color: #0f0f0f;
+  background-color: #fff4e6;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: #fff4e6;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: #ff2d6f;
+  color: #fff4e6;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 12px;
+}
+::-webkit-scrollbar-track {
+  background: #fff4e6;
+}
+::-webkit-scrollbar-thumb {
+  background: #0f0f0f;
+  border: 3px solid #fff4e6;
+  border-radius: 999px;
+}
+
+@layer components {
+  .font-display {
+    font-family: "Bricolage Grotesque", "Noto Sans SC", sans-serif;
+  }
+  .font-body {
+    font-family: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  }
+
+  /* 粗描边撞色按钮 */
+  .btn-hard {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border-[3px] border-ink px-7 py-3.5 font-display text-base font-bold transition-all duration-200;
+    box-shadow: 6px 6px 0 0 #0f0f0f;
+  }
+  .btn-hard:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 10px 10px 0 0 #0f0f0f;
+  }
+  .btn-hard:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 0 #0f0f0f;
+  }
+  .btn-pink {
+    @apply btn-hard bg-pink text-cream;
+  }
+  .btn-blue {
+    @apply btn-hard bg-blue text-cream;
+  }
+  .btn-sun {
+    @apply btn-hard bg-sun text-ink;
+  }
+  .btn-ghost {
+    @apply btn-hard bg-cream text-ink;
+  }
+
+  /* 粗描边卡片 */
+  .card-hard {
+    @apply rounded-3xl border-[3px] border-ink bg-cream;
+    box-shadow: 8px 8px 0 0 #0f0f0f;
+  }
+
+  /* 章节小标签 */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border-2 border-ink bg-sun px-4 py-1.5 font-display text-xs font-bold uppercase tracking-widest text-ink;
+  }
+
+  /* 网格背景纹理 */
+  .bg-grid {
+    background-image: linear-gradient(#0f0f0f0d 1px, transparent 1px),
+      linear-gradient(90deg, #0f0f0f0d 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .bg-dots {
+    background-image: radial-gradient(#0f0f0f33 2px, transparent 2px);
+    background-size: 22px 22px;
+  }
+}

@@ -61,6 +61,10 @@ BOSS 直聘 AI 海投助手 — Chrome 浏览器扩展 (Manifest V3) + Cloudflar
   - `待投递` (灰色) ➔ `⏳ 投递中...` (蓝色高亮) ➔ `✓ 成功` (绿色) / `✕ 失败` (红色，悬浮查看原因)
 * **批次重试**：投递完成后解锁控制，方便对未选中或失败的岗位直接进行重试。
 
+### 6. 🔄 应用内新版本检测与选择器/Prompt 云端免下载热更新 (Remote Config Push)
+* **应用内新版本检测**：侧边栏自动同步云端版本号。若有普通更新，显示顶部 UI Alert Banner 与更新日志；若低于最低兼容版本，开启强更遮罩锁定投递按钮，引导用户前往下载最新 zip 包。
+* **DOM 选择器与 Prompt 热更新**：使用 JS Proxy 动态代理 `SELECTORS`，启动时从 Worker / KV 异步同步最新的 CSS 选择器规则与 AI Prompt 模版。当 BOSS 直聘 DOM 变动或 Prompt 优化时，无需重新下载插件 zip 即可秒级完成无感修复。
+
 ---
 
 ## 🔑 商业化与卡密生成
@@ -94,16 +98,11 @@ node build.js
 
 ---
 
-## 📌 下一步任务规划 (Next Task Plan)
+## 📌 最近更新与完成记录 (Recent Updates)
 
-> **任务目标**：新增【应用内版本更新检测与云端动态配置推送】
-
-1. **应用内新版本检测与弹窗提示**
-   - 插件启动或侧边栏打开时，自动调用 Worker 端点 `/api/version/check`。
-   - 对比当前 `manifest.json` 版本号，若发现新版本，在侧边栏顶部展示升级横幅提示及更新说明，并提供一键跳转/下载最新 zip 引导。
-2. **选择器与 Prompt 云端配置推送 (Remote Rules Push)**
-   - 将 DOM 选择器 `selectors.js` 与通用的 AI 提示词拉取至 Cloudflare KV。
-   - 插件启动时优先同步云端配置，实现当 BOSS 直聘网页前端改版时，无需用户重新下载插件即可**无感热修复选择器**。
+> **最近完成（v1.1.0）**：【应用内版本更新检测与云端动态配置推送】已上线
+> 1. **应用内新版本检测与弹窗提示 (In-App Update Checker)**：插件打开时调用 `/api/config` 检测版本，显示优雅的顶部 Alert Banner 与强更 Modal 遮罩。
+> 2. **选择器与 Prompt 云端免下载热更新 (Remote Config Push)**：DOM 选择器和 AI 提示词与 Cloudflare Worker / KV 实时同步，无感修包免重新下载。
 
 ---
 

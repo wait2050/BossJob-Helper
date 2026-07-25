@@ -824,9 +824,47 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     })();
     return true; // 保持 sendResponse 异步通道
   }
+  if (msg.type === 'CHECK_VERSION' || msg.type === 'SYNC_CONFIG') {
+    syncRemoteConfig().then(versionInfo => sendResponse({ ok: true, versionInfo }));
+    return true;
+  }
 });
+
+// ── 远程配置与版本检测同步 ──
+async function syncRemoteConfig() {
+  try {
+    const resp = await fetch(API_BASE + '/api/config', { method: 'GET' });
+    if (!resp.ok) return null;
+    const cfg = await resp.json();
+    
+    if (cfg) {
+      const storageData = {};
+      if (cfg.selectors) storageData.remote_selectors = cfg.selectors;
+      if (cfg.prompts) storageData.remote_prompts = cfg.prompts;
+      
+      const versionInfo = {
+        latest_version: cfg.latest_version || '1.1.0',
+        min_version: cfg.min_version || '1.0.0',
+        download_url: cfg.download_url || API_BASE,
+        changelog: cfg.changelog || []
+      };
+      storageData.version_info = versionInfo;
+
+      await chrome.storage.local.set(storageData);
+
+      // 通知当前打开的 SidePanel 更新 UI
+      chrome.runtime.sendMessage({ type: 'VERSION_UPDATE', versionInfo }).catch(() => {});
+      return versionInfo;
+    }
+  } catch (e) {
+    console.warn('[RemoteConfig] 同步云端配置失败:', e);
+  }
+  return null;
+}
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  syncRemoteConfig();
 });
 try { chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {}); } catch (e) {}
+syncRemoteConfig();

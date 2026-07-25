@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [react(), tsconfigPaths()],
   resolve: {
     alias: {
+      '@': path.resolve(__dirname, 'src'),
       cookie: path.resolve(__dirname, 'src/lib/cookieMock.ts'),
       'set-cookie-parser': path.resolve(__dirname, 'src/lib/cookieMock.ts'),
     },

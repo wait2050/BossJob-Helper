@@ -1,5 +1,5 @@
-// ===== 共享选择器 + 城市编码（Boss_helper.js → Extension）=====
-const SELECTORS = {
+// ===== 默认选择器字典 (本地兜底) =====
+const DEFAULT_SELECTORS = {
   jobs: {
     jobCard: 'li.job-card-box, .job-card-box, [class*="job-card"]',
     jobName: '.job-name',
@@ -28,6 +28,30 @@ const SELECTORS = {
     greetingModal: '.default-btn.cancel-btn'  // textContent === "留在此页"
   }
 };
+
+// 动态代理选择器，优先使用云端推送的 remote_selectors
+let activeSelectors = JSON.parse(JSON.stringify(DEFAULT_SELECTORS));
+
+function applyRemoteSelectors(remote) {
+  if (!remote || typeof remote !== 'object') return;
+  if (remote.jobs) Object.assign(activeSelectors.jobs, remote.jobs);
+  if (remote.chat) Object.assign(activeSelectors.chat, remote.chat);
+}
+
+// 自动尝试从 chrome.storage.local 缓存读取最新 Selector
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+  chrome.storage.local.get('remote_selectors', (res) => {
+    if (res && res.remote_selectors) {
+      applyRemoteSelectors(res.remote_selectors);
+    }
+  });
+}
+
+const SELECTORS = new Proxy(activeSelectors, {
+  get(target, prop) {
+    return target[prop];
+  }
+});
 
 const CITY_MAP = {
   '北京': '101010100', '上海': '101020100', '广州': '101280100', '深圳': '101280600',

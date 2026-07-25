@@ -55,6 +55,9 @@ export default {
       if (path === '/api/auth/check' && request.method === 'POST') {
         return await handleCheckSession(request, env);
       }
+      if (path === '/api/config' && request.method === 'GET') {
+        return await handleGetConfig(url, env);
+      }
       return jsonResponse({ error: 'Not Found' }, 404);
     } catch (e) {
       return jsonResponse({ error: e.message || 'Internal Error' }, 500);
@@ -456,6 +459,77 @@ async function handleCheckSession(request, env) {
     credits: userData.credits,
     total_delivered: userData.total_delivered || 0
   });
+}
+
+// ── 云端远程配置与版本检测 ──
+async function handleGetConfig(url, env) {
+  // 1. 默认云端选择器配置与 Prompt 模版
+  const defaultConfig = {
+    latest_version: '1.1.0',
+    min_version: '1.0.0',
+    download_url: 'https://h2so4.lanzout.com/igW8r3y7mj0b',
+    changelog: [
+      '✨ 支持选择器与 Prompt 云端免下载热更新',
+      '🚀 新增应用内新版本检测与强更提示',
+      '⚡ 优化 BOSS 直聘最新 DOM 选择器兼容',
+      '🛡️ 增强 HR 职级识别算法与投递稳定性'
+    ],
+    selectors: {
+      jobs: {
+        jobCard: 'li.job-card-box, .job-card-box, [class*="job-card"]',
+        jobName: '.job-name',
+        jobSalary: '.salary, .job-salary',
+        tagList: '.tag-list li, .job-tag, [class*="tag"]',
+        company: 'a[href*="/gongsi/"], .boss-info, .company-text .name a, .company-text .name, .company-text, .company-name a, .company-name, [class*="company-name"]',
+        immediateChatBtn: 'a.op-btn-chat, .op-btn-chat',
+        jobDetailBox: '.job-detail-box, [class*="job-detail"], .detail-content',
+        jobDesc: '.job-sec-text, [class*="job-sec"], [class*="job-desc"]',
+        bossActiveTime: '.boss-active-time',
+        bossOnlineTag: '.boss-online-tag',
+        headhuntingIcon: '.job-tag-icon',
+        nextPage: '.options-pages .next:not(.disabled), .pagination .next:not(.disabled)',
+        jobArea: '.job-area, .job-location'
+      },
+      chat: {
+        userList: '.user-list-content li, .user-item, [class*="user-list"] li',
+        userName: '.geek-name, .name-text, [class*="name"]',
+        userCompany: '.title-box .name-box, [class*="company"]',
+        chatInput: '#chat-input, div.chat-input, [contenteditable="true"]',
+        btnSend: 'button.btn-send, .btn-send',
+        imageUpload: '.btn-sendimg input[type=file], .toolbar input[type=file]',
+        messageSent: '.item-myself, .message-self',
+        toolbarBtns: '.toolbar-btn',
+        resumeBtn: '.toolbar-btn',
+        greetingModal: '.default-btn.cancel-btn'
+      }
+    },
+    prompts: {
+      match_system: "你是一个专业的求职匹配顾问。请分析岗位要求与求职者背景的匹配度。",
+      greeting_system: "你是一个专业的求职者。请生成一段得体、简短且吸引 HR 的招呼语。"
+    }
+  };
+
+  // 2. 从 KV 读取是否有管理员在线更新的 config:remote 覆盖项
+  let kvConfig = null;
+  if (env && env.BOSS_KV) {
+    kvConfig = await env.BOSS_KV.get('config:remote', 'json').catch(() => null);
+  }
+
+  // 3. 合并配置
+  const finalConfig = {
+    ...defaultConfig,
+    ...(kvConfig || {}),
+    selectors: {
+      ...defaultConfig.selectors,
+      ...((kvConfig && kvConfig.selectors) || {})
+    },
+    prompts: {
+      ...defaultConfig.prompts,
+      ...((kvConfig && kvConfig.prompts) || {})
+    }
+  };
+
+  return jsonResponse(finalConfig);
 }
 
 // ── 工具函数 ──

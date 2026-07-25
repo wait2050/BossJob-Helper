@@ -1,0 +1,6 @@
+node_modules/
+out/qa/
+.DS_Store
+.synapse/
+CLAUDE.md
+AGENT.md
