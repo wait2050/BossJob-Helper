@@ -3,7 +3,7 @@
 export const SITE = {
   name: "Boss海投助手",
   // 蓝奏云插件下载链接
-  LANZO_URL: "https://h2so4.lanzout.com/igW8r3y7mj0b",
+  LANZO_URL: "https://h2so4.lanzout.com/i5Web441sclg",
   // 爱发卡购买额度链接
   BUY_URL: "https://pay.ldxp.cn/item/8caf0e",
   // 联系邮箱

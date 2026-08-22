@@ -465,9 +465,9 @@ async function handleCheckSession(request, env) {
 async function handleGetConfig(url, env) {
   // 1. 默认云端选择器配置与 Prompt 模版
   const defaultConfig = {
-    latest_version: '1.1.0',
+    latest_version: '1.1.1',
     min_version: '1.0.0',
-    download_url: 'https://h2so4.lanzout.com/igW8r3y7mj0b',
+    download_url: 'https://h2so4.lanzout.com/i5Web441sclg',
     changelog: [
       '✨ 支持选择器与 Prompt 云端免下载热更新',
       '🚀 新增应用内新版本检测与强更提示',
