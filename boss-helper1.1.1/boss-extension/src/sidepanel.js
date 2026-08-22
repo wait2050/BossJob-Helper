@@ -1,8 +1,8 @@
 // ===== Boss海投助手 侧边栏 UI 逻辑 =====
 const $ = id => document.getElementById(id);
 
-// ===== Worker 后端地址（部署后替换 YOUR_SUBDOMAIN）=====
-const API_BASE = 'https://boss.luckyioo.cc.cd';
+// ===== Worker 后端地址 =====
+const API_BASE = 'https://boss.morpheus95.xyz';
 
 // ===== BOSS直聘 URL 筛选维度选项（编码不准可在此调整）=====
 const FILTER_OPTIONS = {
@@ -913,7 +913,7 @@ loadAndRenderHistory();
 })();
 
 // ── 版本检测与更新提示 UI 逻辑 ──
-const CURRENT_VERSION = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) ? chrome.runtime.getManifest().version : '1.1.0';
+const CURRENT_VERSION = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) ? chrome.runtime.getManifest().version : '1.1.1';
 
 function semverCompare(a, b) {
   if (!a || !b) return 0;
