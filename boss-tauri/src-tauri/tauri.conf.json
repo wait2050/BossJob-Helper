@@ -1,29 +1,24 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "boss-tauri",
-  "version": "0.1.0",
-  "identifier": "com.bossjob.helper",
+  "productName": "BossJob-Helper",
+  "version": "1.1.1",
+  "identifier": "cc.luckyioo.bosshelper",
   "build": {
-    "beforeDevCommand": "pnpm dev",
-    "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm build",
-    "frontendDist": "../dist"
+    "frontendDist": "../sidepanel"
   },
   "app": {
-    "windows": [
-      {
-        "title": "boss-tauri",
-        "width": 800,
-        "height": 600
-      }
-    ],
+    "withGlobalTauri": true,
     "security": {
       "csp": null
     }
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["dmg", "app", "nsis"],
+    "macOS": {
+      "frameworks": [],
+      "minimumSystemVersion": "10.15"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
