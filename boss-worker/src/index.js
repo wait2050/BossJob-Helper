@@ -467,7 +467,7 @@ async function handleGetConfig(url, env) {
   const defaultConfig = {
     latest_version: '1.1.1',
     min_version: '1.0.0',
-    download_url: 'https://h2so4.lanzout.com/i5Web441sclg',
+    download_url: 'https://h2so4.lanzout.com/iMPNs442gbha',
     changelog: [
       '✨ 支持选择器与 Prompt 云端免下载热更新',
       '🚀 新增应用内新版本检测与强更提示',
