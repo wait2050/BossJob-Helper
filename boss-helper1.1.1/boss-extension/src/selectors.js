@@ -1,19 +1,19 @@
 // ===== 默认选择器字典 (本地兜底) =====
 const DEFAULT_SELECTORS = {
   jobs: {
-    jobCard: 'li.job-card-box, .job-card-box, [class*="job-card"]',
+    jobCard: 'li.job-card-box, .job-card-box',
     jobName: '.job-name',
     jobSalary: '.salary, .job-salary',
-    tagList: '.tag-list li, .job-tag, [class*="tag"]',
+    tagList: '.tag-list li, .job-tag',
     company: 'a[href*="/gongsi/"], .boss-info, .company-text .name a, .company-text .name, .company-text, .company-name a, .company-name, [class*="company-name"]',
-    immediateChatBtn: 'a.op-btn-chat, .op-btn-chat',
-    jobDetailBox: '.job-detail-box, [class*="job-detail"], .detail-content',
-    jobDesc: '.job-sec-text, [class*="job-sec"], [class*="job-desc"]',
+    immediateChatBtn: 'a.op-btn-chat, .op-btn-chat, a.btn-startchat, .btn-startchat',
+    jobDetailBox: '.job-detail-box, .job-detail, .detail-content',
+    jobDesc: '.job-sec-text, .job-detail-box p.desc, .job-detail-box .desc, [class*="job-sec"], [class*="job-desc"]',
     bossActiveTime: '.boss-active-time',
     bossOnlineTag: '.boss-online-tag',
     headhuntingIcon: '.job-tag-icon',
     nextPage: '.options-pages .next:not(.disabled), .pagination .next:not(.disabled)',
-    jobArea: '.job-area, .job-location'
+    jobArea: '.company-location, .job-area, .job-location'
   },
   chat: {
     userList: '.user-list-content li, .user-item, [class*="user-list"] li',

@@ -196,6 +196,15 @@ async function ensureInjected(tabId, file) {
   } else if (file.includes('content-chat')) {
     await invoke('inject_content_chat');
   }
+  // 将最新云端远程选择器同步到 boss-webview 上下文，使云端热更新在桌面端生效
+  try {
+    const { remote_selectors } = await chromeStorageLocal.get('remote_selectors');
+    if (remote_selectors) {
+      await invoke('eval_in_boss', {
+        script: `if (typeof window.applyRemoteSelectors === 'function') { window.applyRemoteSelectors(${JSON.stringify(remote_selectors)}); }`
+      });
+    }
+  } catch (_) {}
 }
 
 async function sendToTab(tabId, msg) {
@@ -610,6 +619,9 @@ async function runDeliver() {
     const jdr = await sendToTab(tab.id, { type: 'OPEN_JD', job });
     const jd = (jdr && jdr.jd) || '';
     if (jdr && jdr.fullName) job.fullName = jdr.fullName;
+    if (jdr && jdr.hrName) job.hrName = jdr.hrName;
+    if (jdr && jdr.hrTitle) job.hrTitle = jdr.hrTitle;
+    if (jdr && jdr.activeTime) job.activeTime = jdr.activeTime;
 
     log('  生成招呼语...');
     let greeting = '';
@@ -622,23 +634,37 @@ async function runDeliver() {
     }
 
     log('  建立联系...');
+    // 触发 GO_CHAT 前清理旧的 sessionStorage 标记
+    try { await invoke('eval_in_boss', { script: `try { sessionStorage.removeItem('__bossGoChat'); } catch(_) {}` }); } catch (_) {}
     const t_go = Date.now();
     const r3 = await sendToTab(tab.id, { type: 'GO_CHAT', job, greeting, cfg });
     console.log('[BG] GO_CHAT 耗时:', Date.now() - t_go, 'ms, 结果:', JSON.stringify(r3));
-    const chatUrlFromTab = r3 && r3.chatUrl;
+    let chatUrlFromTab = r3 && r3.chatUrl;
 
     // 若 goChat 已触发导航(继续沟通),等待页面跳转完成
     let chatTab = null;
     if (r3 && r3.navigated) {
-      // 已点击"继续沟通",等待跳转到聊天页
       const startTime = Date.now();
-      while (Date.now() - startTime < 6000) {
+      while (Date.now() - startTime < 8000) {
         const currentUrl = await curUrl(tab.id);
         if (currentUrl.includes('/web/geek/chat')) {
           chatTab = tab;
           break;
         }
-        await sleep(800);
+        if (!chatUrlFromTab) {
+          try {
+            const rawGo = await invoke('eval_in_boss', { script: `sessionStorage.getItem('__bossGoChat') || ''` });
+            if (rawGo && typeof rawGo === 'string') {
+              const parsedGo = JSON.parse(rawGo);
+              if (parsedGo && parsedGo.chatUrl) chatUrlFromTab = parsedGo.chatUrl;
+              if (parsedGo && parsedGo.success === false) {
+                log('  建立联系失败: ' + (parsedGo.error || ''), 'error');
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+        await sleep(600);
       }
     }
 
@@ -646,7 +672,18 @@ async function runDeliver() {
       log('  检测到页面未成功跳转，尝试强制导航到聊天页...', 'warn');
       await invoke('navigate_to', { url: chatUrlFromTab });
       await sleep(2500);
-      chatTab = tab;
+      const afterNav = await curUrl(tab.id);
+      if (afterNav.includes('/web/geek/chat')) chatTab = tab;
+    }
+
+    if (!chatTab) {
+      log('  未进入聊天页，跳过该岗位', 'error');
+      notifyJobStatus(job, i, 'failed', '未能进入聊天页');
+      state.results.push({ id: job.id, name: job.name, ok: false, msg: '未能进入聊天页' });
+      state.queueIndex = i + 1;
+      await chromeStorageLocal.set({ sw_queue_index: i + 1 });
+      progress(i + 1, total, '投递');
+      continue;
     }
 
     await sleep(1000);

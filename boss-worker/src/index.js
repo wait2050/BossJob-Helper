@@ -137,6 +137,8 @@ async function handleChat(request, env) {
   }
 
   // 2. 向 AI 服务商发起请求
+  // 禁用 thinking 模式以加快招呼语生成、降低 token 消耗，并防止思考过程被截断或泄漏给 HR
+  const safeMaxTokens = Math.max(Number(max_tokens) || 500, 800);
   const aiResp = await fetch(env.AI_API_URL, {
     method: 'POST',
     headers: {
@@ -146,8 +148,9 @@ async function handleChat(request, env) {
     body: JSON.stringify({
       model: env.AI_MODEL,
       messages,
-      max_tokens: max_tokens || 500,
-      temperature: temperature || 0.5
+      max_tokens: safeMaxTokens,
+      temperature: temperature || 0.5,
+      thinking: { type: 'disabled' }
     })
   });
 
@@ -162,13 +165,6 @@ async function handleChat(request, env) {
   }
 
   // 3. 返回 AI 响应 + 当前余额（不扣减）
-  // 兼容推理模型（如 deepseek-v4-flash）：content 为空时用 reasoning_content 兜底
-  if (aiData.choices && aiData.choices[0] && aiData.choices[0].message) {
-    const msg = aiData.choices[0].message;
-    if (!msg.content && msg.reasoning_content) {
-      msg.content = msg.reasoning_content;
-    }
-  }
   return jsonResponse({
     choices: aiData.choices,
     usage: aiData.usage,
@@ -476,19 +472,19 @@ async function handleGetConfig(url, env) {
     ],
     selectors: {
       jobs: {
-        jobCard: 'li.job-card-box, .job-card-box, [class*="job-card"]',
+        jobCard: 'li.job-card-box, .job-card-box',
         jobName: '.job-name',
         jobSalary: '.salary, .job-salary',
-        tagList: '.tag-list li, .job-tag, [class*="tag"]',
+        tagList: '.tag-list li, .job-tag',
         company: 'a[href*="/gongsi/"], .boss-info, .company-text .name a, .company-text .name, .company-text, .company-name a, .company-name, [class*="company-name"]',
-        immediateChatBtn: 'a.op-btn-chat, .op-btn-chat',
-        jobDetailBox: '.job-detail-box, [class*="job-detail"], .detail-content',
-        jobDesc: '.job-sec-text, [class*="job-sec"], [class*="job-desc"]',
+        immediateChatBtn: 'a.op-btn-chat, .op-btn-chat, a.btn-startchat, .btn-startchat',
+        jobDetailBox: '.job-detail-box, .job-detail, .detail-content',
+        jobDesc: '.job-sec-text, .job-detail-box p.desc, .job-detail-box .desc, [class*="job-sec"], [class*="job-desc"]',
         bossActiveTime: '.boss-active-time',
         bossOnlineTag: '.boss-online-tag',
         headhuntingIcon: '.job-tag-icon',
         nextPage: '.options-pages .next:not(.disabled), .pagination .next:not(.disabled)',
-        jobArea: '.job-area, .job-location'
+        jobArea: '.company-location, .job-area, .job-location'
       },
       chat: {
         userList: '.user-list-content li, .user-item, [class*="user-list"] li',
@@ -515,19 +511,33 @@ async function handleGetConfig(url, env) {
     kvConfig = await env.BOSS_KV.get('config:remote', 'json').catch(() => null);
   }
 
-  // 3. 合并配置
+  // 3. 合并配置（同时保留顶层字段与 Tauri 桌面端兼容字段 version_info / remote_selectors）
+  const mergedSelectors = {
+    jobs: {
+      ...defaultConfig.selectors.jobs,
+      ...((kvConfig && kvConfig.selectors && kvConfig.selectors.jobs) || {})
+    },
+    chat: {
+      ...defaultConfig.selectors.chat,
+      ...((kvConfig && kvConfig.selectors && kvConfig.selectors.chat) || {})
+    }
+  };
   const finalConfig = {
     ...defaultConfig,
     ...(kvConfig || {}),
-    selectors: {
-      ...defaultConfig.selectors,
-      ...((kvConfig && kvConfig.selectors) || {})
-    },
+    selectors: mergedSelectors,
     prompts: {
       ...defaultConfig.prompts,
       ...((kvConfig && kvConfig.prompts) || {})
     }
   };
+  finalConfig.version_info = {
+    latest_version: finalConfig.latest_version,
+    min_version: finalConfig.min_version,
+    download_url: finalConfig.download_url,
+    changelog: finalConfig.changelog
+  };
+  finalConfig.remote_selectors = finalConfig.selectors;
 
   return jsonResponse(finalConfig);
 }

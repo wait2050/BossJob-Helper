@@ -2,25 +2,31 @@
 
 const DEFAULT_SELECTORS = {
   jobs: {
-    jobCard: '.job-card-wrapper, .job-card-body, .job-primary',
-    jobName: '.job-name, .job-title',
+    jobCard: 'li.job-card-box, .job-card-box',
+    jobName: '.job-name',
     jobSalary: '.salary, .job-salary',
-    jobArea: '.job-area, .job-area-wrapper',
-    company: '.company-name, .company-text a, .company-info a',
-    hrName: '.boss-name, .name',
-    hrTitle: '.boss-title, .title',
-    bossOnlineTag: '.boss-online-tag, .boss-active-time, .user-online-tag',
-    detailJd: '.job-detail-section, .job-sec-text, .detail-bottom-text',
-    detailBtn: '.btn-container .btn-startchat, .job-detail-btn .btn-startchat, a.btn-startchat',
-    tagList: '.tag-list li, .job-card-body .tag-list span'
+    tagList: '.tag-list li, .job-tag',
+    company: 'a[href*="/gongsi/"], .boss-info, .company-text .name a, .company-text .name, .company-text, .company-name a, .company-name, [class*="company-name"]',
+    immediateChatBtn: 'a.op-btn-chat, .op-btn-chat, a.btn-startchat, .btn-startchat',
+    jobDetailBox: '.job-detail-box, .job-detail, .detail-content',
+    jobDesc: '.job-sec-text, .job-detail-box p.desc, .job-detail-box .desc, [class*="job-sec"], [class*="job-desc"]',
+    bossActiveTime: '.boss-active-time',
+    bossOnlineTag: '.boss-online-tag',
+    headhuntingIcon: '.job-tag-icon',
+    nextPage: '.options-pages .next:not(.disabled), .pagination .next:not(.disabled)',
+    jobArea: '.company-location, .job-area, .job-location'
   },
   chat: {
-    inputArea: 'div#chat-input, #chat-input, div.chat-input, .chat-input[contenteditable], [contenteditable="true"], textarea.input-area',
-    sendBtn: 'button.btn-send, .btn-send, button[class*="send"]',
-    messageSent: '.item-myself, .chat-item-self, .message-card-self',
-    userList: '.user-list li, .friend-list li',
-    userName: '.name, .user-name',
-    userCompany: '.company, .company-name'
+    userList: '.user-list-content li, .user-item, [class*="user-list"] li',
+    userName: '.geek-name, .name-text, [class*="name"]',
+    userCompany: '.title-box .name-box, [class*="company"]',
+    chatInput: '#chat-input, div.chat-input, [contenteditable="true"]',
+    btnSend: 'button.btn-send, .btn-send',
+    imageUpload: '.btn-sendimg input[type=file], .toolbar input[type=file]',
+    messageSent: '.item-myself, .message-self',
+    toolbarBtns: '.toolbar-btn',
+    resumeBtn: '.toolbar-btn',
+    greetingModal: '.default-btn.cancel-btn'
   }
 };
 

@@ -57,7 +57,7 @@ const chromeRuntime = {
     }
   },
   getManifest() {
-    return { version: '1.1.0' };
+    return { version: '1.1.2' };
   }
 };
 
@@ -961,7 +961,7 @@ loadAndRenderHistory();
 })();
 
 // ── 版本检测与更新提示 UI 逻辑 ──
-const CURRENT_VERSION = '1.1.1';
+const CURRENT_VERSION = '1.1.2';
 
 function semverCompare(a, b) {
   if (!a || !b) return 0;
@@ -1046,13 +1046,25 @@ chromeRuntime.onMessage.addListener((msg) => {
     const resp = await fetch(API_BASE + '/api/config', { method: 'GET' });
     const data = await resp.json();
     if (data) {
-      if (data.version_info) {
-        await chromeStorageLocal.set({ version_info: data.version_info });
-        renderVersionUI(data.version_info);
+      const vInfo = data.version_info || (data.latest_version ? {
+        latest_version: data.latest_version,
+        min_version: data.min_version || '1.0.0',
+        download_url: data.download_url || API_BASE,
+        changelog: data.changelog || []
+      } : null);
+      if (vInfo) {
+        await chromeStorageLocal.set({ version_info: vInfo });
+        renderVersionUI(vInfo);
       }
-      if (data.remote_selectors && typeof applyRemoteSelectors === 'function') {
-        applyRemoteSelectors(data.remote_selectors);
-        await chromeStorageLocal.set({ remote_selectors: data.remote_selectors });
+      const remoteSels = data.remote_selectors || data.selectors;
+      if (remoteSels) {
+        if (typeof applyRemoteSelectors === 'function') applyRemoteSelectors(remoteSels);
+        await chromeStorageLocal.set({ remote_selectors: remoteSels });
+        try {
+          await invoke('eval_in_boss', {
+            script: `if (typeof window.applyRemoteSelectors === 'function') { window.applyRemoteSelectors(${JSON.stringify(remoteSels)}); }`
+          });
+        } catch (_) {}
       }
     }
   } catch (e) {

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "generate-cards": "node scripts/generate-cards.js"
+    "generate-cards": "node scripts/generate-cards-bulk.js"
   },
   "devDependencies": {
     "wrangler": "^3.0.0"

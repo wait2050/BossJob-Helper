@@ -10,7 +10,7 @@ routes = [
 
 [vars]
 AI_API_URL = "https://api.deepseek.com/v1/chat/completions"
-AI_MODEL   = "deepseek-v4-flash"
+AI_MODEL   = "deepseek-flash"
 # AI_API_KEY 通过 wrangler secret 设置，不写在文件中
 # 执行命令: wrangler secret put AI_API_KEY
 

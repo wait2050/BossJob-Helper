@@ -15,6 +15,7 @@
 
   function parseCard(card) {
     const nameEl = card.querySelector(SELECTORS.jobs.jobName);
+    if (!nameEl || !nameEl.textContent.trim()) return { id: '' };
     const salEl = card.querySelector(SELECTORS.jobs.jobSalary);
     const areaEl = card.querySelector(SELECTORS.jobs.jobArea);
     const linkEl = card.querySelector('a[href*="/job_detail/"]') || card.querySelector('a[ka][href]') || card.querySelector('a');
@@ -34,13 +35,16 @@
       const atEl = card.querySelector(SELECTORS.jobs.bossActiveTime);
       activeTime = atEl ? atEl.textContent.trim() : '';
     }
-    // HR 姓名 + 职级
+    // HR 姓名 + 职级（2026 BOSS 新版卡片中 a.boss-info 内的 .boss-name 实际是公司名，需排除）
     let hrName = '', hrTitle = '';
     const nameEl2 = card.querySelector('.boss-name, .name, [class*="boss-name"]');
-    if (nameEl2) hrName = nameEl2.textContent.trim();
+    if (nameEl2 && !nameEl2.closest('a[href*="/gongsi/"]')) {
+      const candidate = nameEl2.textContent.trim();
+      if (candidate && candidate !== company) hrName = candidate;
+    }
     const titleEl = card.querySelector('.boss-title, .title, [class*="boss-title"]');
     if (titleEl) hrTitle = titleEl.textContent.trim();
-    return { id, name: nameEl ? nameEl.textContent.trim() : '未知', salary: salEl ? salEl.textContent.trim() : '', location: areaEl ? areaEl.textContent.trim() : '', tags, company, link, activeTime, hrName, hrTitle };
+    return { id, name: nameEl.textContent.trim(), salary: salEl ? salEl.textContent.trim() : '', location: areaEl ? areaEl.textContent.trim() : '', tags, company, link, activeTime, hrName, hrTitle };
   }
 
   async function scrape(count) {
@@ -123,17 +127,37 @@
   // 提取岗位全称（详情页 h1 / 卡片 .job-name / 页面 title）
   function extractFullName() {
     const h1 = document.querySelector(
-      '.job-banner h1, .job-detail .name h1, .job-detail-box .name h1, .info-primary .name h1, .job-title, .name.job-name'
+      '.job-banner h1, .job-detail .name h1, .job-detail-box .name h1, .info-primary .name h1, .job-title, .name.job-name, .job-detail-info .job-name'
     );
     if (h1 && h1.textContent.trim()) return h1.textContent.trim();
     const nameEl = document.querySelector(SELECTORS.jobs.jobName);
     if (nameEl && nameEl.textContent.trim()) return nameEl.textContent.trim();
-    // BOSS直聘详情页 title: 「岗位名_薪资_X城_公司名 - BOSS直聘招聘」
+    // BOSS直聘详情页 title: 「前端开发招聘」_公司招聘-BOSS直聘 或 岗位名_薪资_X城 - BOSS直聘
     const title = document.title || '';
-    if (title.includes(' - BOSS直聘')) {
-      return title.split(' - BOSS直聘')[0].split('_')[0].trim();
+    if (title.includes('BOSS直聘')) {
+      return title.split(/\s*-\s*BOSS直聘/)[0].split('_')[0].replace(/[「」]/g, '').replace(/招聘$/, '').trim();
     }
     return '';
+  }
+
+  // 从详情区的 .job-boss-info 提取真实 HR 姓名、职级与活跃时间
+  function extractBossInfo() {
+    const box = document.querySelector('.job-boss-info');
+    if (!box) return {};
+    let hrName = '', hrTitle = '', activeTime = '';
+    const nameEl = box.querySelector('h2.name, .name');
+    if (nameEl) {
+      const firstText = Array.from(nameEl.childNodes).find(n => n.nodeType === 3 && n.textContent.trim());
+      hrName = firstText ? firstText.textContent.trim() : nameEl.textContent.trim().split(/\s+/)[0];
+    }
+    const atEl = box.querySelector(SELECTORS.jobs.bossActiveTime);
+    if (atEl) activeTime = atEl.textContent.trim();
+    const attrEl = box.querySelector('.boss-info-attr');
+    if (attrEl) {
+      const parts = attrEl.textContent.split(/[·•]/).map(s => s.trim()).filter(Boolean);
+      if (parts.length >= 2) hrTitle = parts[parts.length - 1];
+    }
+    return { hrName, hrTitle, activeTime };
   }
 
   async function openJD(job) {
@@ -141,18 +165,20 @@
     if (!card) {
       // 尝试直接从详情页提取 JD
       let jd = '';
-      const det = document.querySelector(SELECTORS.jobs.jobDetailBox) ||
-                  document.querySelector('.job-detail') ||
-                  document.querySelector('.detail-content') ||
-                  document.querySelector('.job-sec-text');
-      if (det) jd = (det.innerText || '').trim();
-      if (!jd) {
-        const secs = document.querySelectorAll(SELECTORS.jobs.jobDesc) ||
-                     document.querySelectorAll('.job-sec-text');
+      const secs = document.querySelectorAll(SELECTORS.jobs.jobDesc);
+      if (secs && secs.length) {
         jd = Array.from(secs).map(s => (s.innerText || '').trim()).filter(Boolean).join('\n');
       }
+      if (!jd) {
+        const det = document.querySelector(SELECTORS.jobs.jobDetailBox) ||
+                    document.querySelector('.job-detail') ||
+                    document.querySelector('.detail-content') ||
+                    document.querySelector('.job-sec-text');
+        if (det) jd = (det.innerText || '').trim();
+      }
       const fullName = extractFullName();
-      if (jd) return { success: true, jd: jd.slice(0, 2000), fullName };
+      const bossInfo = extractBossInfo();
+      if (jd) return { success: true, jd: jd.slice(0, 2000), fullName, ...bossInfo };
       return { success: false, error: '未找到岗位卡片，并且无法直接解析详情页内容' };
     }
     card.scrollIntoView({ block: 'center' });
@@ -160,14 +186,17 @@
     card.click();
     await sleep(1600);
     let jd = '';
-    const det = document.querySelector(SELECTORS.jobs.jobDetailBox);
-    if (det) jd = (det.innerText || '').trim();
-    if (!jd) {
-      const secs = document.querySelectorAll(SELECTORS.jobs.jobDesc);
+    const secs = document.querySelectorAll(SELECTORS.jobs.jobDesc);
+    if (secs && secs.length) {
       jd = Array.from(secs).map(s => (s.innerText || '').trim()).filter(Boolean).join('\n');
     }
+    if (!jd) {
+      const det = document.querySelector(SELECTORS.jobs.jobDetailBox);
+      if (det) jd = (det.innerText || '').trim();
+    }
     const fullName = extractFullName();
-    return { success: true, jd: jd.slice(0, 2000), fullName };
+    const bossInfo = extractBossInfo();
+    return { success: true, jd: jd.slice(0, 2000), fullName, ...bossInfo };
   }
 
   function clickElement(el) {
@@ -182,7 +211,7 @@
     // 1. 如果在独立的岗位详情页，优先全局查找选择器
     if (window.location.href.includes('/job_detail/')) {
       const btn = document.querySelector(SELECTORS.jobs.immediateChatBtn) || 
-                  document.querySelector('a.op-btn-chat, .op-btn-chat, [class*="btn-chat"]');
+                  document.querySelector('a.btn-startchat, .btn-startchat, a.op-btn-chat, .op-btn-chat, [class*="btn-chat"]');
       if (btn && btn.offsetParent !== null) return btn;
     }
 
@@ -190,7 +219,7 @@
     const det = document.querySelector(SELECTORS.jobs.jobDetailBox);
     if (det) {
       const btn = det.querySelector(SELECTORS.jobs.immediateChatBtn) || 
-                  det.querySelector('a.op-btn-chat, .op-btn-chat, [class*="btn-chat"]');
+                  det.querySelector('a.op-btn-chat, .op-btn-chat, a.btn-startchat, .btn-startchat, [class*="btn-chat"]');
       if (btn && btn.offsetParent !== null) return btn;
     }
 

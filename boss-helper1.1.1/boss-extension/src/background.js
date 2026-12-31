@@ -305,7 +305,7 @@ async function evaluateCompany(cfg, job, jd) {
   const jdText = (jd || '').slice(0, 1500) || (job.tags || []).join('、');
   const sys = '你是资深招聘顾问。评估这个岗位JD的质量和靠谱度，1-10分。考虑：JD描述详细程度、薪资透明度、公司信息完整性、是否有明显red flag。只输出JSON: {"score":数字,"comment":"一句话理由"}';
   try {
-    const raw = await callAISmart(cfg, [{ role: 'system', content: sys }, { role: 'user', content: '岗位：' + (job.name || '') + '\n公司：' + (job.company || '') + '\nJD：\n' + jdText }], 150);
+    const raw = await callAISmart(cfg, [{ role: 'system', content: sys }, { role: 'user', content: '岗位：' + (job.name || '') + '\n公司：' + (job.company || '') + '\nJD：\n' + jdText }], 800);
     const p = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || raw);
     if (p && typeof p.score === 'number') return { score: p.score, comment: p.comment || '' };
     return { score: 5, comment: '评估解析失败' };
@@ -617,8 +617,11 @@ async function runDeliver() {
     log('  读取岗位JD...');
     const jdr = await sendToTab(tab.id, { type: 'OPEN_JD', job });
     const jd = (jdr && jdr.jd) || '';
-    // 提取岗位全称（用于招呼语岗位锚定句 + 缓存键）
+    // 提取岗位全称与详情页真实 HR 信息（用于招呼语岗位锚定句 + 聊天列表精准匹配）
     if (jdr && jdr.fullName) job.fullName = jdr.fullName;
+    if (jdr && jdr.hrName) job.hrName = jdr.hrName;
+    if (jdr && jdr.hrTitle) job.hrTitle = jdr.hrTitle;
+    if (jdr && jdr.activeTime) job.activeTime = jdr.activeTime;
 
     // 2. 公司背景评估 (已彻底关闭此功能)
         if (false) {
@@ -816,7 +819,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     (async () => {
       try {
         const cfg = await getCfg();
-        const result = await callAI(cfg, msg.messages, msg.max_tokens || 150);
+        const result = await callAI(cfg, msg.messages, msg.max_tokens || 800);
         sendResponse({ success: true, content: result });
       } catch (e) {
         sendResponse({ success: false, error: e.message });

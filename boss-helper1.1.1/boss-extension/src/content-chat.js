@@ -5,9 +5,13 @@
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-  const INPUT_SELS = ['div#chat-input', '#chat-input', 'div.chat-input', '.chat-input[contenteditable]', '[contenteditable="true"]', 'textarea.input-area', 'textarea[placeholder]', 'textarea'];
-  const SEND_SELS = ['button.btn-send', '.btn-send', 'button[class*="send"]'];
-  const IMG_SELS = ['.btn-sendimg input[type=file]', '.toolbar input[type=file]', 'input[type=file]'];
+  const DEFAULT_INPUT_SELS = ['div#chat-input', '#chat-input', 'div.chat-input', '.chat-input[contenteditable]', '[contenteditable="true"]', 'textarea.input-area', 'textarea[placeholder]', 'textarea'];
+  const DEFAULT_SEND_SELS = ['button.btn-send', '.btn-send', 'button[class*="send"]'];
+  const DEFAULT_IMG_SELS = ['.btn-sendimg input[type=file]', '.toolbar input[type=file]', 'input[type=file]'];
+
+  function withRemote(remoteSel, defaults) {
+    return remoteSel ? [remoteSel, ...defaults] : defaults;
+  }
 
   function findVisible(selList) {
     for (const sel of selList) {
@@ -41,7 +45,7 @@
 
   async function sendImage(image) {
     if (!image) return true;
-    const input = findVisible(IMG_SELS) || document.querySelector('input[type=file]');
+    const input = findVisible(withRemote(SELECTORS.chat.imageUpload, DEFAULT_IMG_SELS)) || document.querySelector('input[type=file]');
     if (!input) return false;
     const file = dataURLtoFile(image, 'resume.png');
     if (!file) return false;
@@ -66,7 +70,7 @@
   }
 
   async function sendText(text) {
-    const input = await waitVisible(INPUT_SELS, 10000);
+    const input = await waitVisible(withRemote(SELECTORS.chat.chatInput, DEFAULT_INPUT_SELS), 10000);
     if (!input) return { ok: false, err: '未找到输入框' };
     input.focus();
     await sleep(300);
@@ -84,7 +88,7 @@
 
     const before = document.querySelectorAll(SELECTORS.chat.messageSent).length;
     pressEnter(input);
-    const btn = findVisible(SEND_SELS);
+    const btn = findVisible(withRemote(SELECTORS.chat.btnSend, DEFAULT_SEND_SELS));
     if (btn && !btn.classList.contains('disabled') && !btn.disabled) btn.click();
 
     for (let i = 0; i < 12; i++) {
@@ -98,7 +102,7 @@
 
   async function sendMultipleImages(imageResumes) {
     if (!imageResumes || !imageResumes.length) return 0;
-    const input = findVisible(IMG_SELS) || document.querySelector('input[type=file]');
+    const input = findVisible(withRemote(SELECTORS.chat.imageUpload, DEFAULT_IMG_SELS)) || document.querySelector('input[type=file]');
     if (!input) return 0;
     let sent = 0;
     for (const resume of imageResumes) {
